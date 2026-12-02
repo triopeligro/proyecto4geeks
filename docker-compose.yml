@@ -1,0 +1,47 @@
+# ============================================================
+# MIVIA — Orquestación de despliegue
+#
+#   docker compose up --build
+#
+#   Frontend → http://localhost:3000
+#   Backend  → http://localhost:8000  (docs en /docs)
+#
+# El token de GitHub se lee del .env de la raíz (ya existente).
+# ============================================================
+services:
+
+  backend:
+    build:
+      context: .
+      dockerfile: deployment/backend/Dockerfile
+    image: mivia-backend
+    container_name: mivia-backend
+    ports:
+      - "8000:8000"
+    environment:
+      # Resuelto desde el .env de la raíz; opcional (el endpoint /github
+      # devuelve un error controlado si no está definido).
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/')"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: deployment/frontend/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: /api
+        HTTPAPI: http://backend:8000
+    image: mivia-frontend
+    container_name: mivia-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped

@@ -1,0 +1,48 @@
+# ============================================================
+# .dockerignore — contexto raíz (usado por backend y frontend)
+# ============================================================
+
+# --- Entornos y caché ---
+.git
+.github
+.venv
+venv
+env
+**/__pycache__
+**/*.pyc
+**/*.pyo
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.vscode
+.idea
+
+# --- Node ---
+**/node_modules
+deployment/frontend/.next
+deployment/frontend/out
+
+# --- Datos: solo lo mínimo que necesita el backend ---
+data/raw/*
+!data/raw/dataset_finalV2.csv
+data/interim/processed_dataset/*
+!data/interim/processed_dataset/label_mapping_*.pkl
+
+# --- Artefactos de entrenamiento no usados en inferencia ---
+models/checkpoints
+models/history
+
+# --- Pesados / no necesarios en las imágenes ---
+notebooks
+tests
+documents
+.agents
+*.ipynb
+*.gif
+*.zip
+*.7z
+
+# --- Secrets (nunca dentro de una imagen) ---
+.env
+.env.*
+!.env.example
