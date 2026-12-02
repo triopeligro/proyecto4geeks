@@ -50,9 +50,9 @@ def load_model(model_path: Path, num_classes: int, dropout: float, device, targe
     if isinstance(checkpoint, dict):
         if "dropout" in checkpoint:
             loaded_dropout = checkpoint["dropout"]
-            print(f"✅ Dropout cargado desde el modelo: {loaded_dropout}")
+            print(f"[OK] Dropout cargado desde el modelo: {loaded_dropout}")
         else:
-            print(f"⚠️ El modelo no contiene dropout guardado, usando valor por defecto: {dropout}")
+            print(f"[AVISO] El modelo no contiene dropout guardado, usando valor por defecto: {dropout}")
             
     state_dict = checkpoint["model_state"] if isinstance(checkpoint, dict) and "model_state" in checkpoint else checkpoint
     mode = detect_mode_from_state_dict(state_dict)
@@ -79,10 +79,10 @@ def load_model(model_path: Path, num_classes: int, dropout: float, device, targe
             task = "binary"
             current_num_classes = num_classes
 
-        print(f"🏗️ Cargando HybridCNNV5 | Task: {task} | Classes: {current_num_classes} | Mode: {mode} | Dropout: {loaded_dropout}")
+        print(f"[CARGA] HybridCNNV5 | Task: {task} | Classes: {current_num_classes} | Mode: {mode} | Dropout: {loaded_dropout}")
         model = HybridCNNV5(num_classes=current_num_classes, dropout=loaded_dropout, mode=mode, task=task).to(device)
     else:
-        print(f"🏗️ Cargando ImprovedMFCCCNN | Classes: {num_classes} | Mode: {mode} | Dropout: {loaded_dropout}")
+        print(f"[CARGA] ImprovedMFCCCNN | Classes: {num_classes} | Mode: {mode} | Dropout: {loaded_dropout}")
         model = ImprovedMFCCCNN(num_classes=num_classes, dropout=loaded_dropout, mode=mode).to(device)
         
     model.load_state_dict(state_dict)

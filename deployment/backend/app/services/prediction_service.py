@@ -68,7 +68,7 @@ def _run_model(model, mode, mel, mfcc, waveform) -> torch.Tensor:
             except TypeError:
                 return model(mel_b, waveform_b)
     except Exception as e:
-        print(f"⚠️ Error ejecutando modelo en modo {mode}: {e}")
+        print(f"[ERROR] Error ejecutando modelo en modo {mode}: {e}")
         return model(mel_b)
 
 async def predict_audio(file, version_bin: int = 3, version_specific: int = 6):

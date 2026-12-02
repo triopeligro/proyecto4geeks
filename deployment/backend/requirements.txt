@@ -2,8 +2,19 @@
 # instalar por aparte: pip install torch torchaudio
 # pip install -r requirements.txt
 fastapi==0.115.0
-uvicorn[standard]==0.30.6y
+uvicorn[standard]==0.30.6
 python-multipart==0.0.9
+python-dotenv==1.0.1
+PyGithub==2.10.0
+tqdm==4.70.1
+numpy==2.1.1
+pandas==2.2.3
+soundfile==0.12.1
+librosa==0.10.2.post1
+# NOTA: torch y torchaudio NO están aquí a propósito.
+# Se instalan aparte con el índice CPU-only en el Dockerfile:
+#   pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+# En local se instalan desde pyproject.toml.
 
 numpy==2.1.1
 pandas==2.2.3

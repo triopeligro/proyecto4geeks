@@ -11,6 +11,23 @@ if(load_dotenv()==False):
 
 router = APIRouter(prefix="/github", tags=["github"])
 
+
+def _count_files(commit) -> int:
+    """
+    Cuenta los archivos de un commit de forma compatible con PyGithub 1.x y 2.x.
+    En 2.x, commit.files es un PaginatedList (lazy) y no soporta len().
+    """
+    try:
+        files = commit.files
+    except Exception:
+        return 0
+    if files is None:
+        return 0
+    try:
+        return len(files)
+    except TypeError:
+        return sum(1 for _ in files)
+
 # Configuración
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
 REPO_OWNER = "triopeligro"
@@ -57,7 +74,7 @@ async def get_commits(limit: int = 15):
                 "email": commit.commit.author.email,
                 "date": commit.commit.author.date.isoformat(),
                 "url": commit.html_url,
-                "files_changed": len(commit.files) if hasattr(commit, 'files') else 0,
+                "files_changed": _count_files(commit),
                 "additions": commit.stats.additions if hasattr(commit, 'stats') else 0,
                 "deletions": commit.stats.deletions if hasattr(commit, 'stats') else 0,
             }
@@ -106,7 +123,7 @@ async def get_commit_details(commit_hash: str):
                 "message": commit.commit.message,
                 "author": commit.commit.author.name,
                 "date": commit.commit.author.date.isoformat(),
-                "files_changed": len(commit.files),
+                "files_changed": _count_files(commit),
                 "additions": commit.stats.additions,
                 "deletions": commit.stats.deletions,
                 "url": commit.html_url,

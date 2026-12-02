@@ -19,11 +19,12 @@ const isHttps =
   typeof window !== "undefined" &&
   window.location.protocol === "https:";
 const API_URL =
-  process.env.NODE_ENV === "development"
+  process.env.NEXT_PUBLIC_API_URL ||
+  (process.env.NODE_ENV === "development"
     ? process.env.NEXT_PUBLIC_LOCALAPI || "http://127.0.0.1:8000"
     : isHttps
       ? "https://andreseduardo.ddns.net/api"
-      : "http://andreseduardo.ddns.net/api";
+      : "http://andreseduardo.ddns.net/api");
 const versionBinary = 4
 const versionMultiClass = 6
 export async function getGithubCommits(limit = 12): Promise<Commit[]> {

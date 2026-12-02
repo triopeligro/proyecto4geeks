@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
+import path from "node:path";
 
 const nextConfig: NextConfig = {
+  // Fija la raíz del workspace para silenciar el aviso de lockfiles múltiples
+  // (existe package-lock.json tanto en la raíz del repo como en este directorio).
+  outputFileTracingRoot: path.join(__dirname, "../.."),
+
   async rewrites() {
     const isDev = process.env.NODE_ENV === "development";
 
