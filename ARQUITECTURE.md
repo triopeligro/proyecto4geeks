@@ -1,306 +1,338 @@
-# 🛰️ Architecture — Deforestation Detection System
+# 🛰️ Arquitectura — MIVIA (Monitoreo Inteligente de Vigilancia con Inteligencia Artificial)
 
-## 1. Overvieww
+## 1. Descripción general
 
-This project detects deforestation by comparing satellite imagery across time and identifying changes in vegetation.
+MIVIA es un sistema de detección de sonidos con Machine Learning. Procesa audios de entrada y los clasifica en dos etapas:
 
-The system follows a modular architecture with clear separation between:
+1. **Etapa binaria:** determina si el audio es **Alertable** o **No Alertable**.
+2. **Etapa multiclase:** según el resultado, clasifica en 10 clases alertables (disparos, sirenas, peleas, accidentes, etc.) o 11 clases no alertables (ruido cotidiano/ambiental).
 
-* Data processing
-* Feature engineering
-* Model training & inference
-* Experiment tracking
-* Deployment (web app isolated)
+El sistema sigue una arquitectura modular con separación clara entre:
+
+- Procesamiento de datos
+- Ingeniería de features (espectrogramas)
+- Entrenamiento e inferencia de modelos
+- Despliegue (web app aislada del ML core)
 
 ---
 
-## 2. High-Level Architecture
+## 2. Arquitectura de alto nivel
 
 ```text
-        ┌────────────────────────────┐
-        │   Satellite Data Sources   │
-        │  (NASA, ESA, Landsat...)  │
-        └─────────────┬──────────────┘
-                      │
-                      ▼
-        ┌────────────────────────────┐
-        │      Data Ingestion        │
-        │   (download + storage)     │
-        └─────────────┬──────────────┘
-                      │
-                      ▼
-        ┌────────────────────────────┐
-        │     Preprocessing Layer    │
-        │ (cleaning, alignment, etc) │
-        └─────────────┬──────────────┘
-                      │
-                      ▼
-        ┌────────────────────────────┐
-        │   Feature Engineering      │
-        │   (NDVI, spectral index)   │
-        └─────────────┬──────────────┘
-                      │
-                      ▼
-        ┌────────────────────────────┐
-        │        ML Models           │
-        │ (U-Net / CNN / Temporal)   │
-        └─────────────┬──────────────┘
-                      │
-                      ▼
-        ┌────────────────────────────┐
-        │     Evaluation Layer       │
-        │ (metrics + validation)     │
-        └─────────────┬──────────────┘
-                      │
-                      ▼
-        ┌────────────────────────────┐
-        │     Prediction Service     │
-        │   (API / batch inference)  │
-        └─────────────┬──────────────┘
-                      │
-                      ▼
-        ┌────────────────────────────┐
-        │        Web Application     │
-        │   (visualization layer)    │
-        └────────────────────────────┘
+┌─────────────────────────────────────────────────────────────┐
+│                     FUENTES DE DATOS                         │
+│  (AudioSet, ESC-50, FSD50K, UrbanSound8K, YouTube, etc.)    │
+└──────────────────────────┬──────────────────────────────────┘
+                           │  src/data/download.py
+                           ▼
+┌─────────────────────────────────────────────────────────────┐
+│                    CAPA DE INGESTA                           │
+│              (descarga + segmentación + cortes)              │
+└──────────────────────────┬──────────────────────────────────┘
+                           │
+                           ▼
+┌─────────────────────────────────────────────────────────────┐
+│                  CAPA DE PREPROCESAMIENTO                    │
+│   (remuestreo 16 kHz, normalización pico 0.99, 3 s,         │
+│    monaural, augmentation) — src/data/preprocess.py         │
+└──────────────────────────┬──────────────────────────────────┘
+                           │
+                           ▼
+┌─────────────────────────────────────────────────────────────┐
+│               INGENIERÍA DE FEATURES (Mel/MFCC)              │
+│        (espectrograma Mel 128 · MFCC 13 · waveform)         │
+└──────────────────────────┬──────────────────────────────────┘
+                           │
+                           ▼
+┌─────────────────────────────────────────────────────────────┐
+│                    MODELOS HYBRIDCNN                         │
+│   (v1–v6 · fusión mel_only / mfcc_only / mel_mfcc /         │
+│    mel_waveform · binario y multiclase)                      │
+└──────────────────────────┬──────────────────────────────────┘
+                           │
+              ┌────────────┴────────────┐
+              ▼                         ▼
+┌──────────────────────┐   ┌──────────────────────────────┐
+│   ENTRENAMIENTO      │   │   INFERENCIA HÍBRIDA         │
+│  (trainV1 … trainV6) │   │  Etapa 1 → Etapa 2 (2 vías)  │
+│  checkpoints/history │   │  prediction_service.py       │
+└──────────┬───────────┘   └──────────────┬───────────────┘
+           │                              │
+           ▼                              ▼
+┌──────────────────────┐   ┌──────────────────────────────┐
+│   EVALUACIÓN         │   │   API FastAPI                │
+│ (evaluate_model.py,  │   │   /predict, /dashboard/*,    │
+│  notebooks 04.x)     │   │   /training/history          │
+└──────────────────────┘   └──────────────┬───────────────┘
+                                          │
+                                          ▼
+                           ┌──────────────────────────────┐
+                           │   FRONTEND NEXT.JS           │
+                           │   (dashboard, upload, EDA,   │
+                           │    métricas, wiki)           │
+                           └──────────────────────────────┘
 ```
 
 ---
 
-## 3. Data Layer
+## 3. Capa de datos
 
-### Sources
+### Fuentes
 
-* NASA EarthData (Landsat)
-* ESA Sentinel imagery
-* External datasets (e.g. forest monitoring)
+- AudioSet, ESC-50, FSD50K, UrbanSound8K, RAVDESS, VOICe
+- Recolectados por YouTube (explosions, fire, car crash, gunshot, crying)
+- Datasets complementarios (emergency sound, accident/crime detection, edge-collected gunshot)
 
-### Storage Strategy
+### Estrategia de almacenamiento
 
-* `data/raw/` → immutable source data
-* `data/interim/` → partially processed
-* `data/processed/` → model-ready
+- `data/raw/` → datos fuente inmutable (CSVs de metadatos, dataset final)
+- `data/interim/` → datos parcialmente procesados (features, mapeos de clases `.pkl`)
+- `data/processed/` → listo para el modelo
 
-### Key Decisions
+### Decisiones clave
 
-* Raw data is never modified
-* All transformations are reproducible via scripts in `src/data/`
-
----
-
-## 4. Preprocessing Layer
-
-Handles:
-
-* Image alignment (multi-temporal consistency)
-* Cloud filtering (if applicable)
-* Resizing / normalization
-* Patch extraction (tiling large satellite images)
-
-**Output:** Clean, aligned image pairs (t1, t2)
+- **Los datos raw nunca se modifican** (solo se leen).
+- Todas las transformaciones son reproducibles vía scripts en `src/data/`.
+- Los paths centralizados viven en `src/utils/config.py`.
+- Parámetros de audio: `TARGET_SR = 16000`, `SEGMENT_SECONDS = 5`, canales mono, umbrales de energía por fuente.
 
 ---
 
-## 5. Feature Engineering
+## 4. Capa de preprocesamiento
 
-Optional but critical for performance.
+Implementada en `src/data/preprocess.py` (clases `Preprocess` y `PreprocessConfig`):
 
-Examples:
-
-* NDVI (Normalized Difference Vegetation Index)
-* Spectral band combinations
-* Temporal differences (Δ vegetation)
-
-**Why it matters:**
-Raw RGB is often not enough in satellite imagery.
-
----
-
-## 6. Model Layer
-
-### Core Task
-
-Semantic segmentation of deforested areas.
-
-### Candidate Models
-
-* U-Net (baseline)
-* DeepLabV3+
-* CNN-based change detection
-* Temporal models (LSTM / 3D CNN)
-
-### Input
-
-* Image at time T1
-* Image at time T2
-
-### Output
-
-* Binary mask (deforestation vs no deforestation)
+- Remuestreo automático a la frecuencia objetivo
+- Normalización de pico (target 0.99)
+- Recorte/estandarización de duración
+- Extracción de features:
+  - **Espectrograma Mel** (128 bins)
+  - **MFCC** (13 coeficientes)
+  - **Waveform** crudo (para fusión)
+- Augmentation opcional (entrenamiento e inferencia)
+- Salidas guardadas como `.npy` / metadatos CSV
 
 ---
 
-## 7. Training Pipeline
+## 5. Capa de modelos — HybridCNN
 
-Located in:
+Ubicación: `src/models/hybrid_cnn*.py` (v1 → v4, con variantes internas hasta v6).
 
-```
-src/models/train.py
-```
+### Modos de fusión (argumento `mode`)
 
-Steps:
+| Modo | Entrada |
+|---|---|
+| `mel_only` | solo espectrograma mel |
+| `mfcc_only` | solo MFCC |
+| `mel_mfcc` | mel + MFCC (fusión por suma) |
+| `mel_waveform` | mel + waveform crudo (concatenación → 512-d) |
 
-1. Load processed dataset
-2. Apply augmentations
-3. Train model
-4. Save checkpoints → `models/checkpoints/`
-5. Save final model → `models/final/`
+### Dos tareas
 
----
+- **Binario** (`task="binary"`): salida `[B, 1]`, loss `BCEWithLogitsLoss`.
+- **Multiclase** (`task="multiclass"`): salida `[B, C]`, loss `CrossEntropyLoss` (calculada fuera del modelo, con `label_smoothing`).
 
-## 8. Evaluation
+### Detalles de implementación
 
-Metrics:
+- Backbone CNN 2-D compartido (64 → 128 → 256 canales) sin BatchNorm (estabilidad ROCm gfx1102 con AMP fp16).
+- Clasificador con `LayerNorm`.
+- Clamp de embeddings para evitar NaN/Inf en fp16.
+- Optimizado para entrenar en **AMD RX 7600 XT (ROCm)** y también soporta CUDA/CPU.
 
-* IoU (Intersection over Union)
-* F1-score
-* Precision / Recall
+### Checkpoints
 
-Artifacts stored in:
-
-```
-reports/metrics/
-reports/figures/
-```
+- `models/checkpoints/` → checkpoints por época (no versionados)
+- `models/history/` → historial de entrenamiento
+- `models/final/` → modelos `.pt` finales + mapeos `.pkl` + `metrics.json` + matrices de confusión
 
 ---
 
-## 9. Experiment Tracking
+## 6. Pipeline de entrenamiento
 
-Experiments stored in:
+Scripts: `src/models/trainV1.py` … `src/models/trainV6.py`.
 
-```
-experiments/
-```
+Pasos:
 
-Tracks:
+1. Cargar dataset procesado (metadata CSV + features)
+2. Aplicar augmentations
+3. Entrenar con AMP/ROCm-safe
+4. Guardar checkpoints → `models/checkpoints/`
+5. Guardar modelo final → `models/final/`
+6. Registrar métricas → `models/final/metrics.json`
 
-* Hyperparameters
-* Model version
-* Dataset version
-* Metrics
-
-Optional tools:
-
-* MLflow
-* Weights & Biases
+Evaluación: `src/models/evaluate_model.py` + notebooks `04.x` (accuracy, F1 macro/weighted, matrices de confusión, ROC).
 
 ---
 
-## 10. Inference Layer
+## 7. Inferencia híbrida (dos etapas)
 
-Implemented in:
+Implementada en `deployment/backend/app/services/prediction_service.py`.
 
+```text
+Audio subido
+   │
+   ▼
+Preprocesamiento (Mel + MFCC + waveform)
+   │
+   ▼
+Etapa 1 — get_binary_model(version) ──► ¿Alertable? (umbral 0.5)
+   │                                            │
+   │                              sí ────────────┤──────────── no
+   │                              ▼                          ▼
+   │        get_alertable_model(version)      get_no_alertable_model(v4)
+   │        (10 clases críticas)              (11 clases cotidianas)
+   ▼                              ▼                          ▼
+Respuesta JSON: is_alertable, prediction, confidence, top_k, versions
 ```
-src/models/predict.py
-```
 
-Supports:
+- El loader (`app/models/model_loader.py`) detecta dinámicamente el modo del modelo (`mel_only`, `mel_mfcc`, `mel_waveform`) inspeccionando las llaves de su `state_dict`.
+- Versiones seleccionables por query params: `?version_bin=3&version_specific=6`.
 
-* Batch inference
-* Single image prediction
+### Modelos activos en producción
 
-Output:
-
-* Segmentation mask
-* Overlay visualization
+| Etapa | Modelo por defecto | Clases |
+|---|---|---|
+| Binaria | `best_alertable_v3.pt` | 2 (alertable / no alertable) |
+| Multiclase alertable | `best_human_label_v6.pt` | 10 |
+| Multiclase no alertable | `best_no_alertable_v4.pt` | 11 |
 
 ---
 
-## 11. Deployment Architecture
+## 8. Backend (FastAPI)
 
-### Separation Principle
+Estructura: `deployment/backend/app/`
 
-Deployment is fully isolated from the ML core.
-
+```text
+app/
+├── main.py                 # Punto de entrada, CORS, registro de routers
+├── routes/                 # Endpoints (HTTP)
+│   ├── prediction_routes.py    POST /predict
+│   ├── dashboard_routes.py     GET  /dashboard/stats, /dashboard/eda
+│   ├── model_routes.py         GET  /training/history
+│   ├── github_commits.py       GET  /github/commits, /github/commits/{hash}
+│   ├── audio_routes.py
+│   └── wiki_routes.py
+├── controllers/            # Lógica de orquestación
+├── services/               # Lógica de negocio
+│   ├── prediction_service.py   # Pipeline híbrido de inferencia
+│   ├── training_service.py
+│   ├── eda_service.py
+│   └── audio_service.py
+├── models/                 # Carga de modelos PyTorch
+│   ├── model_loader.py         # Loader dinámico (.pt + .pkl)
+│   └── cnn_model.py
+├── schemas/                # Modelos Pydantic (request/response)
+└── utils/                  # Procesamiento de audio
 ```
-deployment/webapp/
-```
 
-### Components
-
-#### Frontend
-
-* Displays satellite images
-* Shows deforestation overlays
-* Allows user input (image upload / region selection)
-
-#### Backend (FastAPI)
-
-* `/predict` endpoint
-* Loads trained model
-* Returns predictions
+- CORS habilitado para `localhost:3000`, `127.0.0.1:3000` y el dominio de despliegue.
+- Documentación interactiva en `/docs` (Swagger).
 
 ---
 
-## 12. Visualization Layer
+## 9. Frontend (Next.js)
 
-Located in:
+Estructura: `deployment/frontend/`
 
-```
-src/visualization/
-```
+- **Framework:** Next.js 15 (App Router) + React 19
+- **Estilos:** Tailwind CSS 4
+- **Gráficos:** Recharts
+- **Animaciones:** Framer Motion
+- **Íconos:** Lucide React
+- **Cliente API:** `services/api.ts` (fetch; prioriza `NEXT_PUBLIC_API_URL` si está definida, si no usa `NEXT_PUBLIC_LOCALAPI` en desarrollo)
 
-Capabilities:
+Componentes principales:
 
-* Before vs After comparison
-* Overlay masks
-* Area estimation (deforested region)
+| Componente | Función |
+|---|---|
+| `Predict/PredictSection` | Subida de audio y resultado de predicción |
+| `Dashboard/DashboardSection` | Estadísticas generales del dataset |
+| `EDASelector` + `EDAChart` | Visualización del análisis exploratorio |
+| `ModelMetrics` | Métricas de evaluación (incluye gráfico de radar) |
+| `AudioTable` | Historial de predicciones |
+| `TrainingHistoryCharts` | Curvas de entrenamiento |
+| `GitCommitViewer` | Commits del repositorio |
+| `MobileView` | Simulación de vista móvil |
+| `WikiSection` | Documentación/wiki del proyecto |
+| `Wallpaper` | Fondo/identidad visual |
+
+Hooks: `useDashboardData`, `useAudioPrediction`, `useMobileVisibility`.
+
+### Despliegue con Docker
+
+`docker compose up --build` levanta ambos servicios desde la raíz del repo:
+
+| Servicio | Archivo | Puerto | Notas |
+|---|---|---|---|
+| `backend` | `deployment/backend/Dockerfile` | `8000` | Python 3.12 + PyTorch **CPU-only** + ffmpeg; `PYTHONPATH=/app` para los imports `src.*` |
+| `frontend` | `deployment/frontend/Dockerfile` | `3000` | Next.js en 3 etapas (`deps` → `builder` → `runner`) |
+
+Puntos clave:
+
+- **Contexto de build = raíz del repo** (las rutas de `model_loader.py` y `src/utils/config.py` se calculan con `parents[…]` relativos al repo, así que la estructura `src/`, `deployment/`, `models/`, `data/` se preserva dentro de `/app`).
+- **Red interna:** el frontend buildea con `NEXT_PUBLIC_API_URL=/api` y `HTTPAPI=http://backend:8000`; el navegador llama a su propio origen y el rewrite de `next.config.ts` proxea al backend por el nombre de servicio `backend`.
+- **`.dockerignore`:** excluye `.env` (el `GITHUB_TOKEN` se inyecta como variable de entorno desde el `.env` de la raíz, nunca entra en la imagen), `.venv`, `node_modules` y los datos pesados de `data/raw` (solo viaja `dataset_finalV2.csv`, el cache del dashboard y los `.pkl` de mappings).
 
 ---
 
-## 13. Testing
+## 10. Notebooks
 
-Basic unit tests:
+```text
+notebooks/
+├── 00.1_building_ds.ipynb          # Construcción del dataset
+├── 01.x_EDA_<fuente>.ipynb         # EDA por fuente de datos
+├── 02.x_EDA_*.ipynb                # EDA general (dataset final, acústico)
+├── 03.1_preprocessing.ipynb        # Preprocesamiento
+├── 03.2_modeling.ipynb             # Modelado
+├── 04.x_evaluation_*.ipynb         # Evaluación por modelo
+└── 05.x_inference_test_*.ipynb     # Tests de inferencia
+```
 
-```
-tests/
-```
+---
+
+## 11. Testing
+
+Ubicación: `tests/`
+
+- `test_data.py` → carga y preprocesamiento de datos
+- Audios de prueba en `tests/audios/` (excluidos del `.gitignore` de audio)
+- Copias de módulos para pruebas en `tests/archivos_modificados/`
 
 Focus:
 
-* Data loading
-* Preprocessing correctness
-* Model input/output consistency
+- Correctitud del preprocesamiento
+- Consistencia de input/output de los modelos
+- Rutas de predicción
 
 ---
 
-## 14. Design Principles
+## 12. Principios de diseño
 
-* **Modularity** → each layer is independent
-* **Reproducibility** → pipelines are script-based
-* **Scalability** → easy to swap models or datasets
-* **Separation of concerns** → ML vs deployment isolated
-* **Traceability** → experiments tracked
-
----
-
-## 15. Future Improvements
-
-* Add geospatial indexing (GeoTIFF support)
-* Integrate real-time satellite feeds
-* Deploy model with GPU inference
-* Add alert system for detected deforestation
-* Incorporate climate data (multimodal learning)
+- **Modularidad** → cada capa es independiente
+- **Reproducibilidad** → pipelines basados en scripts y config centralizada
+- **Escalabilidad** → fácil intercambiar modelos o datasets
+- **Separación de responsabilidades** → ML core (`src/`) aislado de deployment (`deployment/`)
+- **Trazabilidad** → historial de entrenamiento y métricas versionados
 
 ---
 
-## 16. Summary
+## 13. Mejoras futuras
 
-This architecture is designed to:
+- Servir inferencia con batching y GPU en producción
+- Sistema de alertas en tiempo real (micrófono en vivo — ver `realtime_mic_inference.py`)
+- Ampliar cobertura de tests automatizados
+- Migrar a MLflow/W&B para experiment tracking
+- Añadir rate limiting y autenticación a la API
+- Optimizar latencia de respuesta del endpoint `/predict`
 
-* Handle real-world satellite data
-* Support experimentation and iteration
-* Transition smoothly from research to production
+---
 
-It balances simplicity (for development) with extensibility (for scaling).
+## 14. Resumen
+
+Esta arquitectura está diseñada para:
+
+- Manejar datos de audio provenientes de múltiples fuentes heterogéneas
+- Soportar experimentación e iteración rápida de modelos
+- Transicionar suavemente de investigación a producción
+
+Equilibra simplicidad (para desarrollo) con extensibilidad (para escalar).
