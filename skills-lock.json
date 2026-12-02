@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "skills": {
+    "rgpd": {
+      "source": "SenasDev/rgpd-skill",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "17ffb98ecbb13346cb4740f1445bdf6cc1b68fe40fd1e29e381a475d235bc9b2"
+    },
+    "terms-of-service": {
+      "source": "NickCrew/Claude-Cortex",
+      "sourceType": "github",
+      "skillPath": "skills/terms-of-service/SKILL.md",
+      "computedHash": "f339e4d239cd23b8bebbd72e8ad0e4f2bf462d92210f3b56afe99da2a7ef84ce"
+    }
+  }
+}
