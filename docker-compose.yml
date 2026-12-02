@@ -27,6 +27,11 @@ services:
       # Resuelto desde el .env de la raíz; opcional (el endpoint /github
       # devuelve un error controlado si no está definido).
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+    volumes:
+      # Checkpoints de entrenamiento en solo lectura: /training/history los
+      # lee desde /app/models/checkpoints/{target}_V{version}/checkpoint_epoch_*.pt
+      # (carpeta gitignorada, pesada, no viaja en la imagen).
+      - ./models/checkpoints:/app/models/checkpoints:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/')"]
       interval: 30s
