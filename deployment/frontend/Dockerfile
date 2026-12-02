@@ -19,10 +19,14 @@ COPY deployment/frontend/ .
 # NEXT_PUBLIC_API_URL=/api → el navegador llama al mismo origen
 # y el rewrite de next.config.ts proxea al backend en la red de Docker.
 # HTTPAPI se inyecta en build porque los rewrites se serializan ahí.
+# NEXT_BASE_PATH=/mivia → la app se sirve bajo esa subruta (Nginx multiproyecto);
+# vacío = raíz (comportamiento por defecto local).
 ARG NEXT_PUBLIC_API_URL=/api
 ARG HTTPAPI=http://backend:8000
+ARG NEXT_BASE_PATH=
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
     HTTPAPI=$HTTPAPI \
+    NEXT_BASE_PATH=$NEXT_BASE_PATH \
     NODE_ENV=production
 
 RUN npm run build

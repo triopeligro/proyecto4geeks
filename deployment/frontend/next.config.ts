@@ -1,7 +1,14 @@
 import type { NextConfig } from "next";
 import path from "node:path";
 
+// Subruta bajo la que se sirve la app en producción (p. ej. /mivia detrás de
+// Nginx). Vacío o ausente = raíz (desarrollo local). Se define en el build.
+const basePath = process.env.NEXT_BASE_PATH || "";
+
 const nextConfig: NextConfig = {
+  // Subruta pública (Next la aplica a rutas, links y assets /_next/*).
+  ...(basePath ? { basePath } : {}),
+
   // Fija la raíz del workspace para silenciar el aviso de lockfiles múltiples
   // (existe package-lock.json tanto en la raíz del repo como en este directorio).
   outputFileTracingRoot: path.join(__dirname, "../.."),
