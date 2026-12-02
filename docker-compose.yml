@@ -47,6 +47,7 @@ services:
       args:
         NEXT_PUBLIC_API_URL: ${MIVIA_PUBLIC_API:-/api}
         NEXT_BASE_PATH: ${MIVIA_BASE_PATH:-}
+        NEXT_PUBLIC_BASE_PATH: ${MIVIA_BASE_PATH:-}
         HTTPAPI: http://backend:8000
     image: mivia-frontend
     container_name: mivia-frontend

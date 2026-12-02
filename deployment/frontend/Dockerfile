@@ -21,12 +21,16 @@ COPY deployment/frontend/ .
 # HTTPAPI se inyecta en build porque los rewrites se serializan ahí.
 # NEXT_BASE_PATH=/mivia → la app se sirve bajo esa subruta (Nginx multiproyecto);
 # vacío = raíz (comportamiento por defecto local).
+# NEXT_PUBLIC_BASE_PATH → lo mismo, pero para el cliente: Next lo inlina en el
+# bundle y services/assets.ts lo usa para prefijar iconos/rutas públicas.
 ARG NEXT_PUBLIC_API_URL=/api
 ARG HTTPAPI=http://backend:8000
 ARG NEXT_BASE_PATH=
+ARG NEXT_PUBLIC_BASE_PATH=
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
     HTTPAPI=$HTTPAPI \
     NEXT_BASE_PATH=$NEXT_BASE_PATH \
+    NEXT_PUBLIC_BASE_PATH=$NEXT_PUBLIC_BASE_PATH \
     NODE_ENV=production
 
 RUN npm run build

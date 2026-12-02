@@ -83,7 +83,9 @@ main {
 .logo {
   position: absolute;
   background-color: var(--color-font-primary);
-  mask-image: url("/assets/icons/SVG/mivialogo.svg");
+  /* Ruta relativa a public/ (no raíz): webpack procesa el archivo y le
+     añade el basePath en el build; url("/assets/...") no se toca. */
+  mask-image: url("../public/assets/icons/SVG/mivialogo.svg");
   mask-repeat: no-repeat;
   mask-size: contain;
   mask-position: center;

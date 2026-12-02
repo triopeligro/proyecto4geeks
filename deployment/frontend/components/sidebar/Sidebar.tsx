@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import styles from "./Sidebar.module.css";
+import { asset } from "@/services/assets";
 import { showMovil, getMovilVisible } from "@/services/movil_window_service"; // ajusta la ruta si cambia
 
 interface SidebarProps {
@@ -84,7 +85,7 @@ export default function Sidebar({ activeSection, onSectionChange }: SidebarProps
                 <div className={styles.menu_item}>
                   <span
                     aria-label={section.label}
-                    style={{ maskImage: `url(${section.icon})` }}
+                    style={{ maskImage: `url(${asset(section.icon)})` }}
                     className={styles.menu__item}
                   />
                   <span className={styles.label + " " + styles.submenu_labels}>{section.label}</span>
@@ -107,7 +108,7 @@ export default function Sidebar({ activeSection, onSectionChange }: SidebarProps
                         }`}
                     >
                       <span
-                        style={{ maskImage: `url(${sub.icon})` }}
+                        style={{ maskImage: `url(${asset(sub.icon)})` }}
                         className={`${styles.menu__item} ${styles.submenu_item}`}
                       />
 
@@ -131,7 +132,7 @@ export default function Sidebar({ activeSection, onSectionChange }: SidebarProps
                 `}
             >
               <span
-                style={{ maskImage: `url(${section.icon})` }}
+                style={{ maskImage: `url(${asset(section.icon)})` }}
                 className={`${styles.menu__item} ${styles.menu__item__normal}`}
               />
 
@@ -149,7 +150,7 @@ export default function Sidebar({ activeSection, onSectionChange }: SidebarProps
               `}
           >
             <span
-              style={{ maskImage: `url(${section.icon})` }}
+              style={{ maskImage: `url(${asset(section.icon)})` }}
               className={`${styles.menu__item} ${styles.menu__item__normal}`}
             />
             <span className={styles.label}>{section.label}</span>

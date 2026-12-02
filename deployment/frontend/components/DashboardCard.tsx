@@ -1,3 +1,5 @@
+import { asset } from "@/services/assets";
+
 interface PieSegment {
   value: number;
   color: "blue" | "green" | "red" | "yellow" | "purple";
@@ -34,6 +36,9 @@ export default function DashboardCard({
   box_class = "box box-black",
   values,
 }: DashboardCardProps) {
+  // Iconos públicos: con basePath (p. ej. /mivia) la ruta raíz no existe,
+  // así que se prefiija antes de usarla en las máscaras inline.
+  const iconUrl = icon ? asset(icon) : undefined;
 
   const radius = 32;
   const circumference = 2 * Math.PI * radius;
@@ -178,8 +183,8 @@ export default function DashboardCard({
                 <span
                   className="text-xs opacity-80 mt-0.5 w-4 h-4 bg-current"
                   style={{
-                    maskImage: `url(${icon})`,
-                    WebkitMaskImage: `url(${icon})`,
+                    maskImage: `url(${iconUrl})`,
+                    WebkitMaskImage: `url(${iconUrl})`,
                     maskSize: 'contain',
                     WebkitMaskSize: 'contain',
                     maskRepeat: 'no-repeat',
@@ -195,9 +200,9 @@ export default function DashboardCard({
             <div
               className={`w-full h-full bg-current transition-all ${selectedRingColor}`}
               style={{
-                maskImage: `url(${icon})`,
+                maskImage: `url(${iconUrl})`,
                 maskPosition: `center`,
-                WebkitMaskImage: `url(${icon})`,
+                WebkitMaskImage: `url(${iconUrl})`,
                 width: "60%",
                 height: "60%",
                 maskSize: 'contain',

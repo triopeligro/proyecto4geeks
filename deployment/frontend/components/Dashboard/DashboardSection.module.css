@@ -3,7 +3,8 @@
 }
 
 .metricas_icon {
-    mask-image: url("/assets/icons/SVG/lista.svg");
+    /* Relativa a public/: webpack la procesa y añade el basePath en build. */
+    mask-image: url("../../public/assets/icons/SVG/lista.svg");
     background-color: #000000 !important;
     mask-position: center;
     mask-size: contain;
