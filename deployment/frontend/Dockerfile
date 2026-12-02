@@ -34,8 +34,13 @@ RUN npm run build
 # ── Etapa 3: runtime ─────────────────────────────────────────
 FROM node:24-alpine AS runner
 WORKDIR /app/deployment/frontend
+# NEXT_BASE_PATH debe estar AQUÍ también: `next start` re-evalúa next.config.ts
+# en runtime y sin esta variable arrancaría sin basePath (la home /mivia
+# respondería 404 aunque el build lo tuviera).
+ARG NEXT_BASE_PATH=
 ENV NODE_ENV=production \
-    HTTPAPI=http://backend:8000
+    HTTPAPI=http://backend:8000 \
+    NEXT_BASE_PATH=$NEXT_BASE_PATH
 COPY --from=builder /app/deployment/frontend ./
 
 EXPOSE 3000
