@@ -18,12 +18,15 @@ def _extract_epoch(path: str) -> int:
 
 
 @router.get("/training/history")
-async def get_training_history(target_type: str = "alertable", version: int = 4):
+def get_training_history(target_type: str = "alertable", version: int = 4):
     """
     Devuelve el history del checkpoint más reciente para graficar en el frontend.
     Parámetros opcionales:
       - target_type: carpeta dentro de CHECKPOINT_DIR  (default: "alertable")
       - version:     versión del modelo                (default: 4)
+
+    `def` (síncrona) a propósito: torch.load es I/O bloqueante; correr en
+    threadpool evita congelar el event loop del resto de la API.
     """
     checkpoint_dir = CHECKPOINT_DIR / f"{target_type}_V{version}"
 

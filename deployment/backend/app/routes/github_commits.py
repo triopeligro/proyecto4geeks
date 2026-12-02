@@ -35,15 +35,20 @@ REPO_NAME = "proyecto4geeks"
 BRANCH = "main"
 
 @router.get("/commits")
-async def get_commits(limit: int = 15):
+def get_commits(limit: int = 15):
     """
     Obtiene los últimos commits del repositorio
-    
+
     Args:
         limit: Número máximo de commits a retornar (default: 15)
-    
+
     Returns:
         Lista de commits con información formateada
+
+    NOTA: es `def` (síncrona) a propósito: PyGithub hace I/O bloqueante
+    (varias peticiones HTTP secuenciales por commit). FastAPI ejecuta las
+    rutas `def` en un threadpool, así el event loop sigue atendiendo
+    /dashboard, /training, /predict... mientras se cargan los commits.
     """
     
     if not GITHUB_TOKEN:
@@ -99,9 +104,12 @@ async def get_commits(limit: int = 15):
 
 
 @router.get("/commits/{commit_hash}")
-async def get_commit_details(commit_hash: str):
+def get_commit_details(commit_hash: str):
     """
     Obtiene detalles completos de un commit específico
+
+    Igual que /commits: `def` para correr en threadpool y no bloquear
+    el event loop con el I/O bloqueante de PyGithub.
     """
     
     if not GITHUB_TOKEN:
